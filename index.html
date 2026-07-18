@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deforestation Sentinel — Real-Time Orbital Change Monitoring</title>
+  <meta name="description" content="AI-driven real-time satellite imagery land-cover classification, anomaly detection, and deforestation monitoring pipeline using a multi-agent system.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="header-main">
+        <div class="logo-container">
+          <div class="radar-pulse"></div>
+          <h1>DEFORESTATION SENTINEL</h1>
+        </div>
+        <div class="subtitle">ORBITAL IMAGERY ANOMALY DETECTION & PIPELINE MONITOR</div>
+      </div>
+      <div class="system-status">
+        <div class="status-indicator active" id="sat-status">
+          <span class="dot"></span> FEED: ONLINE
+        </div>
+        <div class="status-indicator active" id="baseline-status">
+          <span class="dot"></span> RESNET50: ACTIVE
+        </div>
+        <div class="status-indicator active" id="watcher-status">
+          <span class="dot"></span> WATCHER: ARMED
+        </div>
+        <div class="system-time" id="clock">UTC 12:00:00</div>
+      </div>
+    </header>
+
+    <main class="dashboard-grid">
+      <!-- LEFT COLUMN: Alerts and Telemetry -->
+      <section class="left-panel flex-column" aria-label="Alerts and Telemetry">
+        <div class="card alert-card flex-grow-1 flex-column">
+          <div class="card-header">
+            <h2>⚠️ ANOMALY ALERTS & QUEUES</h2>
+            <div class="badge-row">
+              <span class="badge danger" id="alert-count">0 CRITICAL</span>
+              <span class="badge warning" id="review-count">0 REVIEW</span>
+            </div>
+          </div>
+          <div class="tabs">
+            <button class="tab-btn active" id="tab-critical" onclick="switchQueueTab('critical')">CRITICAL QUEUE</button>
+            <button class="tab-btn" id="tab-review" onclick="switchQueueTab('review')">NEEDS REVIEW</button>
+          </div>
+          <div class="queue-content flex-grow-1 scrollable" id="alert-queue">
+            <!-- Dynamic alerts go here -->
+            <div class="empty-state">No anomalies detected. Grid is stable.</div>
+          </div>
+        </div>
+
+        <div class="card telemetry-card flex-column">
+          <div class="card-header">
+            <h2>🖥️ PIPELINE TELEMETRY</h2>
+            <button class="clear-btn" onclick="clearTelemetry()">CLEAR</button>
+          </div>
+          <div class="telemetry-log scrollable" id="telemetry-log">
+            <!-- Dynamic telemetry messages from agents -->
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER COLUMN: Satellite Viewer & Main Simulation -->
+      <section class="center-panel flex-column" aria-label="Satellite Grid Viewer">
+        <div class="card visualizer-card flex-grow-1 flex-column">
+          <div class="visualizer-header">
+            <div class="orbit-info">
+              <span class="label">TARGET REGION:</span>
+              <span class="value" id="region-name">AMAZON SECTOR DELTA-9</span>
+            </div>
+            <div class="pass-info">
+              <span class="label">CURRENT PASS:</span>
+              <span class="value" id="pass-number">1 / 5</span>
+            </div>
+          </div>
+
+          <div class="map-viewport flex-grow-1">
+            <div class="grid-overlay" id="satellite-grid-overlay"></div>
+            <canvas id="satellite-canvas" width="512" height="512"></canvas>
+            <div class="scanner-bar" id="scanner-line"></div>
+          </div>
+
+          <div class="control-panel">
+            <div class="play-controls">
+              <button class="ctrl-btn" id="play-pause-btn" onclick="toggleSimulation()">
+                <span class="icon">▶</span> RESUME
+              </button>
+              <button class="ctrl-btn" id="step-btn" onclick="stepSimulation()">
+                <span class="icon">⏭</span> STEP PASS
+              </button>
+              <button class="ctrl-btn danger-ctrl" id="reset-btn" onclick="resetSimulation()">
+                <span class="icon">🔄</span> RESET
+              </button>
+            </div>
+            <div class="simulation-settings">
+              <div class="slider-group">
+                <label for="speed-slider">PASS INTERVAL: <span id="speed-val">3s</span></label>
+                <input type="range" id="speed-slider" min="1" max="10" value="3" oninput="updateSpeed(this.value)">
+              </div>
+              <div class="brush-selector">
+                <span class="label">BRUSH MODE:</span>
+                <div class="btn-group">
+                  <button class="brush-btn active" id="brush-inspect" onclick="setBrushMode('inspect')">🔬 INSPECT</button>
+                  <button class="brush-btn danger" id="brush-deforest" onclick="setBrushMode('deforest')">🪓 DEFOREST</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card scenarios-card">
+          <div class="card-header">
+            <h2>🎬 SCENARIO SIMULATORS</h2>
+          </div>
+          <div class="scenario-buttons">
+            <button class="scenario-btn" onclick="triggerScenario('clearance')">🪵 Rapid Logging Clearance</button>
+            <button class="scenario-btn" onclick="triggerScenario('agriculture')">🌾 Gradual Agri-Conversion</button>
+            <button class="scenario-btn" onclick="triggerScenario('wildfire')">🔥 Forest Fire Scarring</button>
+            <button class="scenario-btn" onclick="triggerScenario('stable')">🌲 Pristine Conservation</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: Tile Inspector and Classification History -->
+      <section class="right-panel flex-column" aria-label="Tile Details and History">
+        <div class="card inspector-card flex-grow-1 flex-column" id="inspector-panel">
+          <div class="card-header">
+            <h2>🔬 TILE DETAIL INSPECTOR</h2>
+            <span class="tile-coord" id="inspect-coords">TILE [x, y]</span>
+          </div>
+
+          <div class="inspector-empty" id="inspector-empty-state">
+            <p>Click on any tile in the satellite grid to view real-time ResNet50 classification telemetry, historical trends, and change vectors.</p>
+          </div>
+
+          <div class="inspector-content flex-grow-1 flex-column hidden" id="inspector-details">
+            <div class="inspector-top-row">
+              <div class="tile-preview-container">
+                <canvas id="tile-preview-canvas" width="128" height="128"></canvas>
+                <div class="preview-overlay">EURO-SAT L1C</div>
+              </div>
+              <div class="tile-stats-box">
+                <div class="stat-item">
+                  <span class="stat-lbl">CURRENT STATE</span>
+                  <span class="stat-val" id="inspect-state">FOREST</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">CONFIDENCE</span>
+                  <span class="stat-val" id="inspect-confidence">98.4%</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">EXPECTED STATE</span>
+                  <span class="stat-val" id="inspect-expected">FOREST</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="inspector-section">
+              <h3>ResNet50 CLASSIFIER PROBABILITIES</h3>
+              <div class="prob-list" id="prob-bars">
+                <!-- Dynamic progress bars for classes -->
+              </div>
+            </div>
+
+            <div class="inspector-section flex-grow-1 flex-column">
+              <h3>CLASSIFICATION HISTORY OVER TIME</h3>
+              <div class="history-chart-container flex-grow-1">
+                <canvas id="history-chart"></canvas>
+              </div>
+            </div>
+
+            <div class="inspector-section" id="triage-diagnostics">
+              <h3>TRIAGE DIAGNOSTICS</h3>
+              <div class="triage-report-box" id="triage-report">
+                <!-- Triage agent diagnosis -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Modal for viewing full Alert details -->
+    <dialog class="modal-dialog" id="alert-modal">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="modal-title">CRITICAL DEFORESTATION DETECTED</h2>
+          <button class="close-btn" onclick="closeModal()">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="modal-details-grid">
+            <div class="modal-stat">
+              <span class="lbl">Location</span>
+              <span class="val" id="modal-coords">Tile (4, 3)</span>
+            </div>
+            <div class="modal-stat">
+              <span class="lbl">Severity</span>
+              <span class="val" id="modal-severity">HIGH</span>
+            </div>
+            <div class="modal-stat">
+              <span class="lbl">Affected Area</span>
+              <span class="val" id="modal-area">144 Hectares</span>
+            </div>
+            <div class="modal-stat">
+              <span class="lbl">Confidence</span>
+              <span class="val" id="modal-confidence">94%</span>
+            </div>
+          </div>
+
+          <div class="modal-section">
+            <h3>Visual Evidence (Time-Series Comparison)</h3>
+            <div class="time-series-row">
+              <div class="time-tile">
+                <span class="time-lbl">Expected / Historical</span>
+                <canvas id="modal-canvas-before" width="96" height="96"></canvas>
+                <span class="tile-class text-success" id="modal-before-class">Forest</span>
+              </div>
+              <div class="arrow-indicator">➔</div>
+              <div class="time-tile">
+                <span class="time-lbl">Current Pass</span>
+                <canvas id="modal-canvas-after" width="96" height="96"></canvas>
+                <span class="tile-class text-danger" id="modal-after-class">Bare Soil</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-section">
+            <h3>Triage Explanation & Probable Cause</h3>
+            <div class="diagnostics-text" id="modal-diagnosis">
+              Estimating severe land clearing... consistent with logging clearance patterns.
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="modal-action-btn secondary" onclick="closeModal()">CLOSE</button>
+          <button class="modal-action-btn primary" id="modal-ack-btn">ACKNOWLEDGE & DEPLOY GROUND TRUTH</button>
+        </div>
+      </div>
+    </dialog>
+  </div>
+
+  <script src="agents.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
